@@ -22,6 +22,7 @@ const GITIGNORE = [
   'coverage/',
   '*.log',
   '.ptcli/backup/',
+  '.agents/read-log/',
   '',
 ].join('\n');
 
