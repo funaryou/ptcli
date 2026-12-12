@@ -30,6 +30,7 @@ test('new creates the v2 structure and doctor passes', () => {
     assert.ok(fs.existsSync(path.join(root, 'projects', 'main', '.gitkeep')));
     assert.ok(fs.existsSync(path.join(root, 'demo', '.gitkeep')));
     assert.ok(fs.existsSync(path.join(root, '.opencode', 'skills')));
+    assert.ok(fs.existsSync(path.join(root, '.agents', 'read-log.md')));
 
     const doctor = run(['doctor', 'app'], work);
     assert.match(doctor, /構造に問題はありません/);
