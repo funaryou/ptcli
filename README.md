@@ -265,8 +265,9 @@ node bin/ptcli.js --help
 
 ### テンプレートの変更と取り込み
 
-1. `project-template` の作業コピーで `doc/` または `skills/` を編集し、変更をコミットして `master` へpushします。
-2. `ptcli` のルートで、submoduleを原本の最新コミットに更新します。
+1. `project-template` の作業コピーで `doc/`、`skills/`、`.agents/` を編集し、変更をコミットして `master` へpushします。
+2. push を契機に `notify-ptcli.yml` が `repository_dispatch`（`template-updated`）を送信し、このリポジトリの `release` ワークフローが submodule更新 → テスト → バージョン更新・タグpush を実行します。タグpushで `publish` が公開します。
+3. dispatch が届かなかった場合は、`release` ワークフローを手動実行するか、次の手順で submodule を更新します。
 
 ```bash
 git submodule update --init --remote -- assets/template
@@ -276,9 +277,7 @@ git add assets/template
 git commit -m "chore: update bundled template"
 ```
 
-3. CLIのバージョンを更新し、mainとバージョンタグをpushしてnpmへ公開します。
-
-通常のclone・CIは記録済みのコミットを取得します。`--remote` はテンプレート更新を取り込むときだけ使用してください。原本へのpushだけでCLIの参照やnpmの公開内容が自動更新されることはありません。
+通常のclone・CIは記録済みのコミットを取得します。`--remote` はテンプレート更新を取り込むときだけ使用してください。
 
 `assets/template` 内で直接編集した場合も、テンプレート側のコミットを先に原本リポジトリへpushし、続いてCLI側で参照コミットを記録します。原本へpushされていないコミットを参照すると、他の環境やCIで取得できません。
 
@@ -291,9 +290,11 @@ GitHub Actionsで次を実行します。
 | ワークフロー | 起動条件 | 処理 |
 |---------------|----------|------|
 | `.github/workflows/ci.yml` | PR、mainへのpush | Node.js 18・24で全テストを実行 |
+| `.github/workflows/release.yml` | `template-updated` の dispatch、手動実行 | submodule更新 → テスト → バージョン更新・タグpush |
+| `.github/workflows/check-template-pin.yml` | 週次、手動実行 | submoduleの固定コミットが原本の master より古ければ失敗 |
 | `.github/workflows/publish.yml` | `v*` タグのpush | バージョンと公開先を検証 → 全テスト → 配布内容の確認 → npm公開 |
 
-CI・公開ワークフローはsubmoduleの固定コミットも取得します。テンプレートの `doc/` と `skills/` を配布対象とし、Git管理情報や原本側の `project/` は同梱しません。原本ルートのREADMEはnpmの仕様により同梱されます。
+CI・公開ワークフローはsubmoduleの固定コミットも取得します。テンプレートの `doc/`、`skills/`、`.agents/` を配布対象とし、Git管理情報や原本側の `project/` は同梱しません。原本ルートのREADMEはnpmの仕様により同梱されます。
 
 依存パッケージとビルド工程がないため、`npm ci` とビルドは実行しません。公開はNode.js 24とnpmのTrusted Publishing（GitHub Actionsの実行元を確認する認証方式）を使い、`NPM_TOKEN` は不要です。mainへのpushだけでは公開しません。タグと `package.json` のバージョンが違う場合、プレリリース版の場合、テストが失敗した場合は公開しません。
 
@@ -315,7 +316,20 @@ CI・公開ワークフローはsubmoduleの固定コミットも取得します
 
 公式手順: [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 
-### 通常のリリース
+### 自動 release 用トークン（初回設定）
+
+`release` ワークフローはタグpushで `publish` を起動する必要があるため、`GITHUB_TOKEN` では動きません（`GITHUB_TOKEN` が起こしたイベントは新しいワークフローを起動しません）。次の fine-grained PAT を用意します。
+
+| Secret | 設定先リポジトリ | 権限 |
+|--------|------------------|------|
+| `PTCLI_DISPATCH_TOKEN` | `project-template` | `ptcli` の Contents: Read and write |
+| `RELEASE_TOKEN` | `ptcli` | `ptcli` の Contents: Read and write |
+
+`PTCLI_DISPATCH_TOKEN` は project-template から `repository_dispatch` を送るため、`RELEASE_TOKEN` は main とタグを push するために使います。mainへの直接pushをブランチ保護で禁止している場合は、このトークンのユーザーを例外にしてください。有効期限が切れると dispatch や push が失敗するため、`check-template-pin.yml` の週次チェックと合わせて期限を管理します。
+
+### 通常のリリース（手動）
+
+release ワークフローを使わずに公開する場合の手順です。
 
 公開したい変更と上記の公開設定をコミット済みで、作業ツリーが空の状態で実行します。
 

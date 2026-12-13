@@ -11,6 +11,7 @@
     "src",
     "assets/template/doc",
     "assets/template/skills",
+    "assets/template/.agents",
     "README.md"
   ],
   "engines": {

@@ -9,6 +9,7 @@ import { writeRestoreDoc } from './restore-doc.js';
 
 const DOC_EXCLUDE = ['.git', '.DS_Store', 'node_modules', 'serve.js', 'serve.sh', 'src', 'README.md'];
 const SKILL_EXCLUDE = ['.git', '.DS_Store', 'node_modules'];
+const SHARED_EXCLUDE = ['.git', '.DS_Store', 'node_modules'];
 
 const GITIGNORE = [
   'node_modules/',
@@ -21,6 +22,7 @@ const GITIGNORE = [
   'coverage/',
   '*.log',
   '.ptcli/backup/',
+  '.agents/read-log/',
   '',
 ].join('\n');
 
@@ -70,6 +72,14 @@ export async function runNew(positional, flags) {
       ok('doc/ を配置しました');
     } else {
       warn('テンプレートに doc/ がないためスキップしました');
+    }
+
+    const agentsSource = path.join(templateRoot, '.agents');
+    if (exists(agentsSource)) {
+      copyDir(agentsSource, path.join(target, '.agents'), { exclude: SHARED_EXCLUDE });
+      ok('.agents/ を配置しました');
+    } else {
+      warn('テンプレートに .agents/ がないためスキップしました');
     }
 
     const skillsSource = path.join(templateRoot, 'skills');

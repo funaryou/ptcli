@@ -1,0 +1,27 @@
+name: Check template pin
+on:
+  schedule:
+    - cron: '0 9 * * 1' # 毎週月曜
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Compare pin with project-template master
+        run: |
+          git -C assets/template fetch --quiet origin master
+          pin=$(git -C assets/template rev-parse HEAD)
+          latest=$(git -C assets/template rev-parse origin/master)
+          echo "pin:    $pin"
+          echo "latest: $latest"
+          if [ "$pin" != "$latest" ]; then
+            echo "::error::assets/template が project-template master より古い ($pin -> $latest)。release ワークフローを手動実行するか git submodule update --remote -- assets/template で更新してください"
+            exit 1
+          fi
