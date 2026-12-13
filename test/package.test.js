@@ -19,7 +19,7 @@ test('packed CLI creates a project and adds an agent without a sibling template'
   assert.ok(packed.files.every(({ path: name }) => !name.split('/').includes('.git')));
   const templateFiles = packed.files.filter(({ path: name }) => name.startsWith('assets/template/'));
   // npm automatically includes the submodule's README alongside the selected directories.
-  assert.ok(templateFiles.every(({ path: name }) => /^assets\/template\/((doc|skills|\.agents)\/|README\.md$)/.test(name)));
+  assert.ok(templateFiles.every(({ path: name }) => /^assets\/template\/((doc|skills|\.agents)\/|README\.md$|CHANGELOG\.md$)/.test(name)));
   assert.ok(packed.files.every(({ path: name }) => !name.endsWith('.gitmodules') && !name.endsWith('.DS_Store')));
   const prefix = path.join(work, 'installed');
   execFileSync('npm', ['install', '--global', '--dry-run=false', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund', path.join(work, packed.filename)], { stdio: 'pipe' });
