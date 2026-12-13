@@ -12,6 +12,7 @@
     "assets/template/doc",
     "assets/template/skills",
     "assets/template/.agents",
+    "assets/template/CHANGELOG.md",
     "README.md"
   ],
   "engines": {
